@@ -56,7 +56,7 @@ jobs:
           # Start het exe-bestand en meet of het eigen venster echt opent (via pywebview/WebView2).
           $psi = New-Object System.Diagnostics.ProcessStartInfo
           $psi.FileName = "$PWD\dist\MenuBouwer\MenuBouwer.exe"
-          $psi.Arguments = "--venster-proef venster.json"
+          $psi.Arguments = "--venster-proef ""$PWD\venster.json"""
           $psi.WorkingDirectory = "$PWD\dist\MenuBouwer"
           $psi.UseShellExecute = $false
           Write-Host "gestart: $(Get-Date -Format o)"
@@ -65,9 +65,11 @@ jobs:
           while (-not $proc.HasExited -and (Get-Date) -lt $einde) { Start-Sleep -Milliseconds 500 }
           if (-not $proc.HasExited) { Write-Host "nog bezig; afbreken"; $proc.Kill() }
           Start-Sleep -Seconds 2
-          if (-not (Test-Path venster.json)) { Write-Host "geen vensterrapport; het venster opende niet"; exit 1 }
-          Write-Host (Get-Content venster.json -Raw)
-          $rapport = Get-Content venster.json -Raw | ConvertFrom-Json
+          Write-Host "logboek van de applicatie:"
+          Get-Content "$env:APPDATA\MenuBouwer\app.log" -ErrorAction SilentlyContinue | Write-Host
+          if (-not (Test-Path "$PWD\venster.json")) { Write-Host "geen vensterrapport; het venster opende niet"; exit 1 }
+          Write-Host (Get-Content "$PWD\venster.json" -Raw)
+          $rapport = Get-Content "$PWD\venster.json" -Raw | ConvertFrom-Json
           if ($rapport.wijze -ne "pywebview") { Write-Host "Het eigen venster opende niet"; exit 1 }
           Write-Host "venster in orde: $($rapport.breedte)x$($rapport.hoogte)"
 
@@ -151,7 +153,7 @@ jobs:
           }
           $psi = New-Object System.Diagnostics.ProcessStartInfo
           $psi.FileName = "$PWD\dist\MenuBouwer\MenuBouwer.exe"
-          $psi.Arguments = "--venster-proef venster-gemerkt.json"
+          $psi.Arguments = "--venster-proef ""$PWD\venster-gemerkt.json"""
           $psi.WorkingDirectory = "$PWD\dist\MenuBouwer"
           $psi.UseShellExecute = $false
           $proc = [System.Diagnostics.Process]::Start($psi)
@@ -159,9 +161,9 @@ jobs:
           while (-not $proc.HasExited -and (Get-Date) -lt $einde) { Start-Sleep -Milliseconds 500 }
           if (-not $proc.HasExited) { $proc.Kill() }
           Start-Sleep -Seconds 2
-          if (-not (Test-Path venster-gemerkt.json)) { Write-Host "geen rapport na het merken"; exit 1 }
-          Write-Host (Get-Content venster-gemerkt.json -Raw)
-          $rapport = Get-Content venster-gemerkt.json -Raw | ConvertFrom-Json
+          if (-not (Test-Path "$PWD\venster-gemerkt.json")) { Write-Host "geen rapport na het merken"; exit 1 }
+          Write-Host (Get-Content "$PWD\venster-gemerkt.json" -Raw)
+          $rapport = Get-Content "$PWD\venster-gemerkt.json" -Raw | ConvertFrom-Json
           if ($rapport.wijze -ne "pywebview") { Write-Host "venster faalde na het merken"; exit 1 }
 
       - name: LEES-MIJ in de ZIP zetten
