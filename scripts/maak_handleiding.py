@@ -111,7 +111,7 @@ def beeld(beelden: dict[str, str], naam: str, alt: str, klasse: str = "") -> str
 
 
 def bouw_html(beelden: dict[str, str]) -> str:
-    logo_svg = merk.logo_svg()          # het officiele vectorbestand uit de merkmap
+    logo_uri = merk.logo_data_uri()     # het kleurverloop-merk uit de merkmap
 
     def voet(nummer: int, hoofdstuk: str) -> str:
         return (f'<div class="voet"><span>MenuBouwer &middot; Handleiding</span>'
@@ -148,10 +148,10 @@ li b{{color:var(--tekst)}}
 .merk{{font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:var(--diep);font-weight:700}}
 .streep{{height:3px;width:34mm;background:linear-gradient(90deg,#5ff0e8,#2ea3f2,#1e73be);border-radius:3px;margin:3mm 0 6mm}}
 .logo{{width:36mm;height:36mm;flex:none;align-self:flex-start;display:block;margin-bottom:7mm}}
-.logo svg{{width:100%;height:100%;display:block}}
+.logo img{{width:100%;height:100%;object-fit:contain;display:block}}
 .kop{{display:flex;align-items:center;gap:6mm;border-bottom:1px solid var(--lijn);padding-bottom:4mm;margin-bottom:6mm}}
 .kop .logo{{width:13mm;height:13mm;flex:none;align-self:center;margin:0}}
-.kop .logo svg{{width:100%;height:100%;display:block}}
+.kop .logo img{{width:100%;height:100%;object-fit:contain;display:block}}
 .kop .t{{font-size:9pt;color:var(--zwak)}}
 .kop .t b{{display:block;font-size:12pt;color:var(--tekst);font-weight:600}}
 .kader{{background:var(--kaart);border:1px solid var(--lijn);border-radius:4mm;padding:5mm;margin:0 0 4mm}}
@@ -197,7 +197,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 
 <!-- ================= 1. omslag ================= -->
 <section class="pagina cover">
-  <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+  <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
   <div class="merk">Werdens media &middot; hulpmiddel</div>
   <h1>Handleiding<br>MenuBouwer</h1>
   <div class="streep"></div>
@@ -225,7 +225,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 2. wat is het ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>MenuBouwer</b>Handleiding</div>
   </div>
   <h2>Wat is de MenuBouwer?</h2>
@@ -269,7 +269,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 3. stap 1 ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Stap 1</b>De reis en de stick</div>
   </div>
   <div class="beeldvak">
@@ -298,7 +298,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 4. stap 2 ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Stap 2</b>Video's erin</div>
   </div>
   <div class="beeldvak">
@@ -334,7 +334,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 5. stap 3 ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Stap 3</b>Foto's erin</div>
   </div>
   <h2>Stap 3 &mdash; foto's</h2>
@@ -365,7 +365,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 6. stap 4 ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Stap 4</b>De stick klaarzetten</div>
   </div>
   <h2>Stap 4 &mdash; menu op de stick zetten</h2>
@@ -398,7 +398,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 6. eindresultaat 1 ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Het eindresultaat</b>Op de stick, bij je rijsgenoot</div>
   </div>
   <p class="lead">Dit is wat je rijsgenoot ziet als hij op <b>index.html</b> dubbelklikt.</p>
@@ -418,7 +418,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 7. eindresultaat 2 ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Het eindresultaat</b>Films kijken en foto's</div>
   </div>
   <div class="twee">
@@ -469,7 +469,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 8. de stick weggeven ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>De stick weggeven</b>Wat je rijsgenoot moet weten</div>
   </div>
   <h2>Wat staat er op de stick?</h2>
@@ -515,7 +515,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
 <!-- ================= 9. als iets niet werkt ================= -->
 <section class="pagina">
   <div class="kop">
-    <span class="logo" role="img" aria-label="Werdens Media">{logo_svg}</span>
+    <span class="logo"><img src="{logo_uri}" alt="Werdens Media"></span>
     <div class="t"><b>Als iets niet werkt</b>Veelgestelde vragen</div>
   </div>
   <table>

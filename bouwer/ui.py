@@ -46,7 +46,7 @@ header{
 }
 .kop-links{display:flex;align-items:center;gap:16px;min-width:0}
 .logo{width:66px;height:66px;flex:none;display:block}
-.logo svg{width:100%;height:100%;display:block}
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
 .kop-tekst{min-width:0}
 .merk{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--diep);font-weight:600}
 h1{font-size:22px;letter-spacing:-.01em;margin-top:2px}
@@ -183,7 +183,7 @@ input[type=text]:focus,textarea:focus,select:focus{
 
 <header>
   <div class="kop-links">
-    <span class="logo" role="img" aria-label="Werdens Media">__LOGO__</span>
+    <span class="logo"><img src="__LOGO__" alt="Werdens Media"></span>
     <div class="kop-tekst">
       <div class="merk">__TAGLINE__</div>
       <h1>MenuBouwer</h1>
