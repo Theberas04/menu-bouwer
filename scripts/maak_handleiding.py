@@ -405,10 +405,9 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
   </div>
 
   <h3>De stick controleren</h3>
-  <p>Open de map van de stick in Verkenner en dubbelklik op <b>index.html</b>. Het menu opent in je
-  browser: klopt de naam, spelen de films, staat alles in de goede volgorde? Pas je iets aan in de
-  MenuBouwer, klik dan opnieuw op <b>Menu op de stick zetten</b>; hij werkt de bestanden bij zonder
-  iets weg te gooien.</p>
+  <p>Dubbelklik op de stick op <b>index.html</b> om te controleren of alles klopt. Pas je iets aan,
+  klik dan opnieuw op <b>Menu op de stick zetten</b>: hij werkt de bestanden bij zonder iets weg te
+  gooien.</p>
   {voet(6, "Stap 4 &middot; de stick")}
 </section>
 
