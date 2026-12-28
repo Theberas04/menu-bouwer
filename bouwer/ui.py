@@ -148,6 +148,19 @@ input[type=text]:focus,textarea:focus,select:focus{
 #onderbalk .tussen{flex:1}
 #onderbalk .hint{color:var(--zwak);font-size:12.5px}
 
+/* ---------- melding over een nieuwe versie ---------- */
+#updatebalk{
+  display:none;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap;
+  padding:12px 26px;background:var(--accent-zacht);border-bottom:1px solid #cfe8fb;
+}
+#updatebalk.aan{display:flex}
+#updatebalk .tekst{min-width:0}
+#updatebalk b{font-size:14.5px}
+#updatebalk .notities{color:var(--gedempt);font-size:12.5px;margin-top:3px;max-width:96ch;
+  white-space:pre-line}
+#updatebalk .knoppen{display:flex;gap:10px;flex:none}
+.versiechip{font-variant-numeric:tabular-nums}
+
 /* ---------- mappenkiezer ---------- */
 #doek{position:fixed;inset:0;background:rgba(15,23,42,.42);display:none;place-items:center;
   z-index:20;padding:24px}
@@ -191,10 +204,22 @@ input[type=text]:focus,textarea:focus,select:focus{
     </div>
   </div>
   <div class="kop-rechts">
-    <span id="versie">versie __VERSIE__</span>
+    <span id="versie" class="versiechip">versie __VERSIE__</span>
+    <button class="knop klein" id="knop-update">Controleren op updates</button>
     <button class="knop klein" id="knop-afsluiten">Afsluiten</button>
   </div>
 </header>
+
+<div id="updatebalk">
+  <div class="tekst">
+    <b id="update-titel"></b>
+    <div class="notities" id="update-notities"></div>
+  </div>
+  <div class="knoppen">
+    <button class="knop hoofd klein" id="knop-bijwerken">Nu bijwerken</button>
+    <button class="knop klein zacht" id="knop-later">Later</button>
+  </div>
+</div>
 
 <main>
   <div id="links">
@@ -707,6 +732,64 @@ $("knop-inlees").onclick = function(){
   };
   invoer.click();
 };
+/* ---------------- bijwerken ---------------- */
+function toonUpdate(uitkomst){
+  if(!uitkomst || !uitkomst.beschikbaar){
+    $("updatebalk").classList.remove("aan");
+    if(uitkomst && uitkomst.melding){ meld(esc(uitkomst.melding)); }
+    return;
+  }
+  $("update-titel").textContent = "Versie " + uitkomst.nieuw + " is beschikbaar" +
+    (uitkomst.huidig ? " (je hebt " + uitkomst.huidig + ")" : "") + ".";
+  $("update-notities").textContent = uitkomst.notities || "";
+  $("updatebalk").classList.add("aan");
+  meld('<span class="ok">Versie ' + esc(uitkomst.nieuw) + " staat klaar om te installeren.</span>");
+}
+function controleerUpdate(stil){
+  if(!stil){ meld("Bezig met kijken of er een nieuwe versie is…"); }
+  var knoppen = [$("knop-update")];
+  knoppen.forEach(function(k){ if(k){ k.disabled = true; } });
+  fetch("/api/update", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"})
+    .then(function(antwoord){ return antwoord.json(); })
+    .then(function(uitkomst){
+      toonUpdate(uitkomst);
+    })
+    .catch(function(){
+      if(!stil){ meld('De update-informatie is niet te lezen. Controleer je internetverbinding.'); }
+    })
+    .then(function(){ knoppen.forEach(function(k){ if(k){ k.disabled = false; } }); });
+}
+$("knop-update").onclick = function(){ controleerUpdate(false); };
+$("knop-later").onclick = function(){
+  $("updatebalk").classList.remove("aan");
+  meld("Je kunt later bijwerken via <b>Controleren op updates</b> rechtsboven.");
+};
+$("knop-bijwerken").onclick = function(){
+  var knop = this;
+  knop.disabled = true;
+  meld("Bezig met ophalen van de nieuwe versie…");
+  fetch("/api/bijwerken", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"})
+    .then(function(antwoord){ return antwoord.json(); })
+    .then(function(uitkomst){
+      if(!uitkomst.ok){
+        knop.disabled = false;
+        meld('<span class="fout">' + esc(uitkomst.melding || "Bijwerken mislukt.") + "</span>");
+        return;
+      }
+      if(!uitkomst.bijgewerkt){
+        meld('<span class="ok">' + esc(uitkomst.melding || "Je hebt de nieuwste versie.") + "</span>");
+        knop.disabled = false;
+        return;
+      }
+      meld('<span class="ok">' + esc(uitkomst.melding) + "</span>");
+      $("update-notities").textContent = "De applicatie sluit nu af en start opnieuw.";
+    })
+    .catch(function(){
+      knop.disabled = false;
+      meld('<span class="fout">Bijwerken mislukt: geen verbinding met de server.</span>');
+    });
+};
+
 $("knop-afsluiten").onclick = function(){
   if(!confirm("De MenuBouwer sluiten? Je kunt hem later opnieuw starten.")) return;
   vraag("/api/afsluiten", {}).then(function(){ document.body.innerHTML =
@@ -726,6 +809,7 @@ vraag("/api/omgeving", undefined, "GET").then(function(uitkomst){
     ? " Gevonden: " + uitkomst.schijven.map(function(s){ return s.naam; }).join(", ") + "."
     : " Geen aparte schijf gevonden; kies de map met Bladeren."));
   teken();
+  setTimeout(function(){ controleerUpdate(true); }, 1200);      // stil kijken of er iets nieuws is
 }).catch(function(fout){ meld('<span class="fout">Kan de omgeving niet lezen: ' + esc(fout.message) + "</span>"); });
 teken();
 </script>

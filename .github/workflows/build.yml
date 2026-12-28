@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
 
       - name: Pakketten
-        run: python -m pip install --upgrade pip pyinstaller
+        run: python -m pip install --upgrade pip pyinstaller pywebview pillow
 
       - name: Kern natrekken
         run: python -m unittest discover -s tests -v
@@ -33,19 +33,6 @@ jobs:
       - name: Proef op het verpakte exe-bestand
         shell: cmd
         run: dist\MenuBouwer\MenuBouwer.exe --selftest selftest-exe.json
-
-      - name: Rapporten tonen
-        shell: pwsh
-        run: |
-          foreach ($pad in @("selftest-bron.json", "selftest-exe.json")) {
-            if (Test-Path $pad) {
-              Write-Host "--- $pad"
-              Write-Host (Get-Content $pad -Raw)
-            } else {
-              Write-Host "--- $pad ONTBREEKT"
-              exit 1
-            }
-          }
 
       - name: Rapporten vergelijken (bron tegen verpakte versie)
         shell: pwsh
@@ -63,6 +50,120 @@ jobs:
           if ($schermBron -ne $schermExe) { Write-Host "Het scherm van de verpakte versie wijkt af"; $fout = 1 }
           if ($fout -eq 1) { exit 1 }
 
+      - name: Venster openen in de verpakte versie
+        shell: pwsh
+        run: |
+          # Start het exe-bestand en meet of het eigen venster echt opent (via pywebview/WebView2).
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = "$PWD\dist\MenuBouwer\MenuBouwer.exe"
+          $psi.Arguments = "--venster-proef venster.json"
+          $psi.WorkingDirectory = "$PWD\dist\MenuBouwer"
+          $psi.UseShellExecute = $false
+          Write-Host "gestart: $(Get-Date -Format o)"
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          $einde = (Get-Date).AddSeconds(90)
+          while (-not $proc.HasExited -and (Get-Date) -lt $einde) { Start-Sleep -Milliseconds 500 }
+          if (-not $proc.HasExited) { Write-Host "nog bezig; afbreken"; $proc.Kill() }
+          Start-Sleep -Seconds 2
+          if (-not (Test-Path venster.json)) { Write-Host "geen vensterrapport; het venster opende niet"; exit 1 }
+          Write-Host (Get-Content venster.json -Raw)
+          $rapport = Get-Content venster.json -Raw | ConvertFrom-Json
+          if ($rapport.wijze -ne "pywebview") { Write-Host "Het eigen venster opende niet"; exit 1 }
+          Write-Host "venster in orde: $($rapport.breedte)x$($rapport.hoogte)"
+
+      - name: Schermafdruk van het venster op de bouwcomputer
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $doos = [System.Windows.Forms.Screen]::AllScreens[0].Bounds
+          $beeld = New-Object System.Drawing.Bitmap $doos.Width, $doos.Height
+          $teken = [System.Drawing.Graphics]::FromImage($beeld)
+          $teken.CopyFromScreen($doos.Location, [System.Drawing.Point]::Empty, $doos.Size)
+          $beeld.Save("$PWD\venster.png")
+          $teken.Dispose(); $beeld.Dispose()
+          Write-Host "schermafdruk: $((Get-Item venster.png).Length) bytes"
+
+      - name: Bijwerken natrekken op Windows (echte overdracht)
+        shell: pwsh
+        run: |
+          $install = "$PWD\proef\installatie"
+          New-Item -ItemType Directory -Force -Path $install | Out-Null
+          Copy-Item -Recurse -Force "dist\MenuBouwer\*" $install
+          Remove-Item -Force "$install\proefmerkteken.txt" -ErrorAction SilentlyContinue
+
+          $nieuw = "$PWD\proef\nieuw"
+          New-Item -ItemType Directory -Force -Path $nieuw | Out-Null
+          Copy-Item -Recurse -Force "dist\MenuBouwer\*" $nieuw
+          Set-Content -Path "$nieuw\proefmerkteken.txt" -Value "nieuwe versie"
+
+          $aanbod = "$PWD\proef\aanbod"
+          New-Item -ItemType Directory -Force -Path $aanbod | Out-Null
+          Compress-Archive -Path "$nieuw\*" -DestinationPath "$aanbod\MenuBouwer-Windows.zip" -Force
+          $sha = (Get-FileHash "$aanbod\MenuBouwer-Windows.zip" -Algorithm SHA256).Hash.ToLower()
+          @{ versie = "9.9"; url = "http://127.0.0.1:8099/MenuBouwer-Windows.zip"; sha256 = $sha;
+             notities = "proef van de overdracht"; bestand = "MenuBouwer-Windows.zip" } |
+            ConvertTo-Json | Set-Content "$aanbod\update.json" -Encoding UTF8
+
+          $server = Start-Process -FilePath "python" `
+            -ArgumentList "-m","http.server","8099","--bind","127.0.0.1","--directory","$aanbod" `
+            -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 3
+
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = "$install\MenuBouwer.exe"
+          $psi.Arguments = "--werk-bij --feed http://127.0.0.1:8099/update.json"
+          $psi.WorkingDirectory = $install
+          $psi.UseShellExecute = $false
+          Write-Host "bijwerken gestart: $(Get-Date -Format o)"
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          $einde = (Get-Date).AddSeconds(120)
+          while (-not $proc.HasExited -and (Get-Date) -lt $einde) { Start-Sleep -Milliseconds 500 }
+          if (-not $proc.HasExited) { Write-Host "bijwerken liep vast"; $proc.Kill() }
+          Write-Host "rapport van de oude versie:"
+          Get-Content "$env:APPDATA\MenuBouwer\bijwerken.log" -ErrorAction SilentlyContinue | Write-Host
+
+          $klaar = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            if (Test-Path "$install\proefmerkteken.txt") { $klaar = $true; break }
+            Start-Sleep -Seconds 2
+          }
+          $server | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process MenuBouwer -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not $klaar) {
+            Write-Host "het merkteken staat NIET in de installatiemap: bijwerken werkte niet"
+            exit 1
+          }
+          Write-Host "bijwerken geslaagd: $((Get-Content "$install\proefmerkteken.txt" -Raw).Trim())"
+          $nieuwExe = (Get-FileHash "$install\MenuBouwer.exe" -Algorithm SHA256).Hash
+          $oudExe = (Get-FileHash "dist\MenuBouwer\MenuBouwer.exe" -Algorithm SHA256).Hash
+          Write-Host "exe na overdracht gelijk aan het nieuwe pakket: $($nieuwExe -eq $oudExe)"
+          if ($nieuwExe -ne $oudExe) { exit 1 }
+
+      - name: Merkteken van internet (Mark of the Web) natrekken
+        shell: pwsh
+        run: |
+          # Windows plakt een Zone.Identifier op gedownloade bestanden; pythonnet weigert die.
+          # De meegeleverde MenuBouwer.exe.config opent die deur, dus na het merken moet het venster nog openen.
+          Get-ChildItem -Path "dist\MenuBouwer" -Recurse -Include *.dll,*.exe | ForEach-Object {
+            Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`nZoneId=3"
+          }
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = "$PWD\dist\MenuBouwer\MenuBouwer.exe"
+          $psi.Arguments = "--venster-proef venster-gemerkt.json"
+          $psi.WorkingDirectory = "$PWD\dist\MenuBouwer"
+          $psi.UseShellExecute = $false
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          $einde = (Get-Date).AddSeconds(90)
+          while (-not $proc.HasExited -and (Get-Date) -lt $einde) { Start-Sleep -Milliseconds 500 }
+          if (-not $proc.HasExited) { $proc.Kill() }
+          Start-Sleep -Seconds 2
+          if (-not (Test-Path venster-gemerkt.json)) { Write-Host "geen rapport na het merken"; exit 1 }
+          Write-Host (Get-Content venster-gemerkt.json -Raw)
+          $rapport = Get-Content venster-gemerkt.json -Raw | ConvertFrom-Json
+          if ($rapport.wijze -ne "pywebview") { Write-Host "venster faalde na het merken"; exit 1 }
+
       - name: LEES-MIJ in de ZIP zetten
         shell: pwsh
         run: |
@@ -71,9 +172,7 @@ jobs:
           =======================================
 
           Starten: dubbelklik MenuBouwer.exe
-            Er opent een venster met een adres en je scherm opent in je browser.
-            Laat dat venster openstaan; sluit het (of klik 'Afsluiten' in het scherm)
-            om de MenuBouwer te stoppen.
+            De applicatie opent in een eigen venster. Geen installatie, geen internet nodig.
 
           Eerste keer opstarten: Windows blokkeert gedownloade programma's.
             Klik bij de waarschuwing op 'Meer informatie' -> 'Toch uitvoeren'.
@@ -81,6 +180,11 @@ jobs:
             -> OK, en pak hem daarna pas uit.
 
           De map _internal hoort bij het programma. Laat hem naast MenuBouwer.exe staan.
+
+          Bijwerken
+            De applicatie kijkt zelf of er een nieuwe versie is en toont dan een balk met
+            'Nu bijwerken'. Handmatig controleren kan met de knop 'Controleren op updates'.
+            Je sticks en de bestanden op je computer blijven gewoon staan.
 
           Wat het doet:
             1. naam van de reis invullen, map op de USB-stick kiezen
@@ -96,12 +200,35 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path dist\MenuBouwer\* -DestinationPath MenuBouwer-Windows.zip -Force
 
-      - name: ZIP klaarzetten als artifact
+      - name: Versie-informatie maken (met vingerafdruk)
+        shell: pwsh
+        run: |
+          $sha = (Get-FileHash MenuBouwer-Windows.zip -Algorithm SHA256).Hash.ToLower()
+          $versie = python -c "from bouwer import versie; print(versie.VERSIE)"
+          $notities = (git log -1 --pretty=%s) -replace '"', "'"
+          @{ versie = $versie; datum = (Get-Date -Format "yyyy-MM-dd"); bestand = "MenuBouwer-Windows.zip";
+             url = "https://github.com/Theberas04/menu-bouwer/releases/latest/download/MenuBouwer-Windows.zip";
+             sha256 = $sha; notities = $notities } |
+            ConvertTo-Json | Set-Content version.json -Encoding UTF8
+          Write-Host (Get-Content version.json -Raw)
+
+      - name: ZIP en versie-informatie klaarzetten
         uses: actions/upload-artifact@v4
         with:
           name: MenuBouwer-Windows
-          path: MenuBouwer-Windows.zip
+          path: |
+            MenuBouwer-Windows.zip
+            version.json
           if-no-files-found: error
+
+      - name: Schermafdruk klaarzetten
+        uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: vensterafdruk
+          path: venster.png
+          if-no-files-found: ignore
 
       - name: Release bijwerken
         shell: pwsh
@@ -115,3 +242,11 @@ jobs:
               --latest
           }
           gh release upload windows-latest MenuBouwer-Windows.zip --clobber
+          gh release upload windows-latest version.json --clobber
+
+      - name: Update-informatie anoniem bereikbaar?
+        shell: pwsh
+        run: |
+          $kop = curl.exe -sIL https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json
+          $kop | Write-Host
+          if (-not ($kop -match "HTTP/2 200")) { Write-Host "version.json is niet anoniem bereikbaar"; exit 1 }

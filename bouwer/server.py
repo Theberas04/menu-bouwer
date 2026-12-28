@@ -13,18 +13,17 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import core, merk, ui
+from . import core, merk, ui, update, versie
 
-VERSIE = "1.0"
+VERSIE = versie.VERSIE
 _MAX_LIJF = 8 * 1024 * 1024
 
 
 class Bouwer:
     """Houdt de status bij die het scherm nodig heeft (poort, laatste rapport, afsluiten)."""
 
-    def __init__(self, poort: int = 0, open_browser: bool = True):
+    def __init__(self, poort: int = 0):
         self.poort = poort
-        self.open_browser = open_browser
         self.stoppen = threading.Event()
         self.laatste_rapport: dict | None = None
         self.server: ThreadingHTTPServer | None = None
@@ -86,6 +85,11 @@ class Bouwer:
                     "Cross-Origin-Resource-Policy": "same-origin",
                 })
 
+            def _sluit_af(self) -> None:
+                """Na een geslaagde bijwerking: server stoppen, zodat het opdrachtbestand kan overnemen."""
+                bouwer.stoppen.set()
+                bouwer.stop()
+
             def log_message(self, *args) -> None:      # geen regels in het zwarte venster
                 pass
 
@@ -104,11 +108,15 @@ class Bouwer:
                     if pad.path == "/api/omgeving":
                         return self._json({"schijven": core.schijven(), "startmap": core.startmap(),
                                            "project": core.leeg_project(core.startmap()),
-                                           "versie": VERSIE})
+                                           "versie": VERSIE,
+                                           "feed": versie.FEED_URL,
+                                           "project_url": versie.PROJECT})
                     if pad.path == "/api/map":
                         return self._json(core.lees_map(vraag.get("pad", [core.startmap()])[0]))
                     if pad.path == "/api/beeld":
                         return self._beeld(vraag.get("pad", [""])[0])
+                    if pad.path == "/api/update":
+                        return self._json(versie.controleer(vraag.get("feed", [versie.FEED_URL])[0]))
                     if pad.path == "/api/afsluiten":
                         self._json({"ok": True})
                         bouwer.stoppen.set()
@@ -144,6 +152,13 @@ class Bouwer:
                         tekst = core.opslaan_als_bestand(gegevens, soort)
                         return self._tekst(tekst, "text/html; charset=utf-8" if soort == "html"
                                            else "text/javascript; charset=utf-8", naam)
+                    if pad == "/api/update":
+                        return self._json(versie.controleer(gegevens.get("feed") or versie.FEED_URL))
+                    if pad == "/api/bijwerken":
+                        uitkomst = update.werk_bij(gegevens.get("feed") or versie.FEED_URL)
+                        if uitkomst.get("bijgewerkt"):
+                            threading.Timer(2.5, self._sluit_af).start()
+                        return self._json(uitkomst)
                     if pad == "/api/project":
                         return self._json({"project": gegevens})
                     return self._json({"fout": "onbekend adres"}, 404)
