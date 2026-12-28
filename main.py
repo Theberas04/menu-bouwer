@@ -88,7 +88,7 @@ def toon_venster(bouwer: Bouwer, adres: str, proef_rapport: str | None = None) -
     if webview is None:
         return False
     venster = webview.create_window(f"MenuBouwer {VERSIE} - dvd-menu voor de USB-stick", adres,
-                                    width=1280, height=860, min_size=(900, 620),
+                                    width=1100, height=760, min_size=(820, 560),
                                     background_color="#f4f7fb")
 
     def bij_tonen() -> None:
@@ -103,7 +103,7 @@ def toon_venster(bouwer: Bouwer, adres: str, proef_rapport: str | None = None) -
                 {"ok": bool(breedte and hoogte), "breedte": breedte, "hoogte": hoogte,
                  "versie": VERSIE, "wijze": "pywebview"}, ensure_ascii=False, indent=2),
                 encoding="utf-8")
-            threading.Timer(6.0, lambda: _sluit_venster(bouwer, venster)).start()
+            threading.Timer(30.0, lambda: _sluit_venster(bouwer, venster)).start()
 
     try:
         venster.events.shown += bij_tonen

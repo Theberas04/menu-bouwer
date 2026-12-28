@@ -56,10 +56,12 @@ jobs:
           if ($schermBron -ne $schermExe) { Write-Host "Het scherm van de verpakte versie wijkt af"; $fout = 1 }
           if ($fout -eq 1) { exit 1 }
 
-      - name: Venster openen in de verpakte versie
+      - name: Venster openen in de verpakte versie (met schermafdruk)
         shell: pwsh
         run: |
-          # Start het exe-bestand en meet of het eigen venster echt opent (via pywebview/WebView2).
+          # Start het exe-bestand, wacht tot het eigen venster er is, maak een afdruk van het
+          # scherm TERWIJL het venster openstaat, en sluit het daarna weer af.
+          Remove-Item -Force "$PWD\venster.json", "$PWD\venster.png" -ErrorAction SilentlyContinue
           $psi = New-Object System.Diagnostics.ProcessStartInfo
           $psi.FileName = "$PWD\dist\MenuBouwer\MenuBouwer.exe"
           $psi.Arguments = "--venster-proef ""$PWD\venster.json"""
@@ -67,22 +69,22 @@ jobs:
           $psi.UseShellExecute = $false
           Write-Host "gestart: $(Get-Date -Format o)"
           $proc = [System.Diagnostics.Process]::Start($psi)
-          $einde = (Get-Date).AddSeconds(90)
-          while (-not $proc.HasExited -and (Get-Date) -lt $einde) { Start-Sleep -Milliseconds 500 }
-          if (-not $proc.HasExited) { Write-Host "nog bezig; afbreken"; $proc.Kill() }
-          Start-Sleep -Seconds 2
-          Write-Host "logboek van de applicatie:"
-          Get-Content "$env:APPDATA\MenuBouwer\app.log" -ErrorAction SilentlyContinue | Write-Host
-          if (-not (Test-Path "$PWD\venster.json")) { Write-Host "geen vensterrapport; het venster opende niet"; exit 1 }
-          Write-Host (Get-Content "$PWD\venster.json" -Raw)
-          $rapport = Get-Content "$PWD\venster.json" -Raw | ConvertFrom-Json
-          if ($rapport.wijze -ne "pywebview") { Write-Host "Het eigen venster opende niet"; exit 1 }
-          Write-Host "venster in orde: $($rapport.breedte)x$($rapport.hoogte)"
 
-      - name: Schermafdruk van het venster op de bouwcomputer
-        shell: pwsh
-        continue-on-error: true
-        run: |
+          $gezien = $false
+          $einde = (Get-Date).AddSeconds(120)
+          while (-not $proc.HasExited -and (Get-Date) -lt $einde) {
+            if (Test-Path "$PWD\venster.json") { $gezien = $true; break }
+            Start-Sleep -Milliseconds 500
+          }
+          if (-not $gezien) {
+            Write-Host "het venster opende niet binnen de tijd"
+            Get-Content "$env:APPDATA\MenuBouwer\app.log" -ErrorAction SilentlyContinue | Write-Host
+            if (-not $proc.HasExited) { $proc.Kill() }
+            exit 1
+          }
+          Write-Host (Get-Content "$PWD\venster.json" -Raw)
+          Start-Sleep -Seconds 6                      # het scherm laten tekenen
+
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
           $doos = [System.Windows.Forms.Screen]::AllScreens[0].Bounds
@@ -92,6 +94,14 @@ jobs:
           $beeld.Save("$PWD\venster.png")
           $teken.Dispose(); $beeld.Dispose()
           Write-Host "schermafdruk: $((Get-Item venster.png).Length) bytes"
+
+          if (-not $proc.HasExited) { $proc.Kill() }
+          Write-Host "logboek van de applicatie:"
+          Get-Content "$env:APPDATA\MenuBouwer\app.log" -ErrorAction SilentlyContinue | Write-Host
+
+          $rapport = Get-Content "$PWD\venster.json" -Raw | ConvertFrom-Json
+          if ($rapport.wijze -ne "pywebview") { Write-Host "Het eigen venster opende niet"; exit 1 }
+          Write-Host "venster in orde: $($rapport.breedte)x$($rapport.hoogte)"
 
       - name: Bijwerken natrekken op Windows (echte overdracht)
         shell: pwsh
