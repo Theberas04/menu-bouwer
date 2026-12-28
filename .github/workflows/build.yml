@@ -1,0 +1,88 @@
+name: Windows-build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bouw:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Pakketten
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Kern natrekken
+        run: python -m unittest discover -s tests -v
+
+      - name: Proef op de broncode
+        run: python main.py --selftest selftest-bron.json
+
+      - name: Bouwen
+        shell: cmd
+        run: build_windows.bat
+
+      - name: Proef op het verpakte exe-bestand
+        shell: cmd
+        run: dist\MenuBouwer\MenuBouwer.exe --selftest selftest-exe.json
+
+      - name: Rapporten tonen
+        shell: pwsh
+        run: |
+          foreach ($pad in @("selftest-bron.json", "selftest-exe.json")) {
+            if (Test-Path $pad) {
+              Write-Host "--- $pad"
+              Write-Host (Get-Content $pad -Raw)
+            } else {
+              Write-Host "--- $pad ONTBREEKT"
+              exit 1
+            }
+          }
+
+      - name: Rapporten vergelijken (bron tegen verpakte versie)
+        shell: pwsh
+        run: |
+          $bron = Get-Content selftest-bron.json -Raw | ConvertFrom-Json
+          $exe  = Get-Content selftest-exe.json  -Raw | ConvertFrom-Json
+          $fout = 0
+          foreach ($m in $exe.meldingen) {
+            if (-not $m.goed) { Write-Host "FOUT in verpakte versie: $($m.stap) $($m.extra)"; $fout = 1 }
+          }
+          $schermBron = ($bron.meldingen | Where-Object { $_.stap -eq "scherm opgehaald" }).extra
+          $schermExe  = ($exe.meldingen  | Where-Object { $_.stap -eq "scherm opgehaald" }).extra
+          Write-Host "scherm bron: $schermBron"
+          Write-Host "scherm exe : $schermExe"
+          if ($schermBron -ne $schermExe) { Write-Host "Het scherm van de verpakte versie wijkt af"; $fout = 1 }
+          if ($fout -eq 1) { exit 1 }
+
+      - name: ZIP maken
+        shell: pwsh
+        run: Compress-Archive -Path dist\MenuBouwer\* -DestinationPath MenuBouwer-Windows.zip -Force
+
+      - name: ZIP klaarzetten als artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MenuBouwer-Windows
+          path: MenuBouwer-Windows.zip
+          if-no-files-found: error
+
+      - name: Release bijwerken
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view windows-latest 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-latest --title "MenuBouwer (Windows)" `
+              --notes "Rollende release: MenuBouwer-Windows.zip hoort hier altijd bij de nieuwste versie." `
+              --latest
+          }
+          gh release upload windows-latest MenuBouwer-Windows.zip --clobber

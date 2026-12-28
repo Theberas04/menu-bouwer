@@ -1,0 +1,8 @@
+scratch/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+selftest-*.json
+deliverables/
