@@ -63,6 +63,35 @@ jobs:
           if ($schermBron -ne $schermExe) { Write-Host "Het scherm van de verpakte versie wijkt af"; $fout = 1 }
           if ($fout -eq 1) { exit 1 }
 
+      - name: LEES-MIJ in de ZIP zetten
+        shell: pwsh
+        run: |
+          $tekst = @"
+          MenuBouwer - dvd-menu voor de USB-stick
+          =======================================
+
+          Starten: dubbelklik MenuBouwer.exe
+            Er opent een venster met een adres en je scherm opent in je browser.
+            Laat dat venster openstaan; sluit het (of klik 'Afsluiten' in het scherm)
+            om de MenuBouwer te stoppen.
+
+          Eerste keer opstarten: Windows blokkeert gedownloade programma's.
+            Klik bij de waarschuwing op 'Meer informatie' -> 'Toch uitvoeren'.
+            Of: rechtermuisknop op de ZIP -> Eigenschappen -> 'Blokkering opheffen'
+            -> OK, en pak hem daarna pas uit.
+
+          De map _internal hoort bij het programma. Laat hem naast MenuBouwer.exe staan.
+
+          Wat het doet:
+            1. naam van de reis invullen, map op de USB-stick kiezen
+            2. video's zoeken in een map of losse bestanden aanwijzen
+            3. idem voor de foto's
+            4. 'Menu op de stick zetten' -> index.html + afspeellijst.js + LEES-MIJ.txt
+               op de stick, bestanden worden meegenomen naar videos\ posters\ fotos\
+            Met 'Downloaden als één HTML-bestand' krijg je één los index.html.
+          "@
+          Set-Content -Path dist\MenuBouwer\LEES-MIJ.txt -Value $tekst -Encoding UTF8
+
       - name: ZIP maken
         shell: pwsh
         run: Compress-Archive -Path dist\MenuBouwer\* -DestinationPath MenuBouwer-Windows.zip -Force
