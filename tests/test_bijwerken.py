@@ -65,9 +65,32 @@ class VersieTest(unittest.TestCase):
             bediende.shutdown()
 
     def test_onleesbare_feed_geeft_nette_melding(self):
-        uitkomst = versie.controleer("http://127.0.0.1:1/update.json")
+        """Ook de terugval moet onbereikbaar zijn, anders leest deze proef de echte release."""
+        echt = versie.TERUGVAL_URL
+        versie.TERUGVAL_URL = "http://127.0.0.1:1/version.json"
+        try:
+            uitkomst = versie.controleer("http://127.0.0.1:1/update.json")
+        finally:
+            versie.TERUGVAL_URL = echt
         self.assertFalse(uitkomst["ok"])
         self.assertIn("niet te lezen", uitkomst["melding"])
+
+    def test_terugval_op_de_release_als_de_feed_ontbreekt(self):
+        """Het aparte update-project onbereikbaar, maar de release wel: dan die gebruiken."""
+        map_ = Path(tempfile.mkdtemp(prefix="menubouwer-terugval-"))
+        (map_ / "version.json").write_text(json.dumps({"versie": "9.9", "url": "http://x/y.zip",
+                                                       "sha256": "a" * 64}), encoding="utf-8")
+        bediende = bedien(map_)
+        echt = versie.TERUGVAL_URL
+        versie.TERUGVAL_URL = bediende.adres + "version.json"
+        try:
+            uitkomst = versie.controleer("http://127.0.0.1:1/update.json")
+        finally:
+            versie.TERUGVAL_URL = echt
+            bediende.shutdown()
+        self.assertTrue(uitkomst["ok"])
+        self.assertTrue(uitkomst["beschikbaar"])
+        self.assertEqual(uitkomst["nieuw"], "9.9")
 
 
 class BijwerkenTest(unittest.TestCase):

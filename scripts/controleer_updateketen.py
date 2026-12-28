@@ -9,6 +9,7 @@ import hashlib
 import json
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -19,10 +20,20 @@ from bouwer import versie  # noqa: E402
 RELEASE_JSON = "https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json"
 
 
-def haal(url: str, tijdslimiet: int = 180) -> bytes:
-    verzoek = urllib.request.Request(url, headers={"User-Agent": "MenuBouwer-ketencontrole"})
-    with urllib.request.urlopen(verzoek, timeout=tijdslimiet) as antwoord:
-        return antwoord.read()
+def haal(url: str, tijdslimiet: int = 180, pogingen: int = 5) -> bytes:
+    """Haalt een adres op; GitHub heeft na een upload even nodig, vandaar de herhaallus."""
+    laatste: Exception | None = None
+    for poging in range(1, pogingen + 1):
+        verzoek = urllib.request.Request(url, headers={"User-Agent": "MenuBouwer-ketencontrole",
+                                                       "Cache-Control": "no-cache"})
+        try:
+            with urllib.request.urlopen(verzoek, timeout=tijdslimiet) as antwoord:
+                return antwoord.read()
+        except Exception as fout:                       # noqa: BLE001 - net zolang tot het lukt
+            laatste = fout
+            print(f"  (poging {poging} mislukt: {fout})")
+            time.sleep(10)
+    raise RuntimeError(f"{url} is niet te lezen: {laatste}")
 
 
 def main() -> int:
