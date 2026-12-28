@@ -99,8 +99,8 @@ def selftest(rapportpad: str) -> int:
         status, inhoud = _vraag(adres, "/")
         schrijf("scherm opgehaald", status == 200 and b"MenuBouwer" in inhoud and b"/api/zoek" in inhoud,
                 f"{status}, {len(inhoud)} bytes, sha256 {hashlib.sha256(inhoud).hexdigest()[:16]}")
-        schrijf("logo in het scherm", b'viewBox="0 0 512 512"' in inhoud and b"#41DBE9" in inhoud
-                and b"WERDENS MEDIA" in inhoud, f"{len(inhoud)} bytes pagina")
+        schrijf("logo in het scherm", b'viewBox="0 0 512 512"' in inhoud and b"#2E6BFF" in inhoud
+                and b"41DBE9" not in inhoud and b"WERDENS MEDIA" in inhoud, f"{len(inhoud)} bytes pagina")
         schrijf("logo gelijk aan de merkmap", merk.logo_klopt_met_merkmap(), "ongewijzigd merkbestand")
 
         status, inhoud = _vraag(adres, "/api/omgeving")
