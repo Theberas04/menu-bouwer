@@ -243,7 +243,8 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
       <li>Een Windows-computer (het programma werkt ook op Mac en Linux, maar is als Windows-exe geleverd).</li>
       <li>Een USB-stick met genoeg ruimte voor je video's, bijvoorbeeld 32 GB of meer.</li>
       <li>Je video's en foto's, het liefst als <b>.mp4</b> (zie de tip op stap 2).</li>
-      <li>Een browser: Chrome, Edge of Firefox &mdash; die heb je al.</li>
+      <li>Windows 10 of 11. De applicatie opent in een <b>eigen venster</b>; het onderdeel dat
+      daarvoor nodig is (WebView2) zit al in Windows. Een browser of internet is niet nodig.</li>
     </ul>
   </div>
 
@@ -253,16 +254,22 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
     <li><b>Video's</b> &mdash; een map met video's aanwijzen; posters met dezelfde naam gaan mee.</li>
     <li><b>Foto's</b> &mdash; hetzelfde voor het fotoboek.</li>
     <li><b>Menu op de stick zetten</b> &mdash; klaar. Of downloaden als één los HTML-bestand.</li>
+    <li><b>Bijwerken</b> &mdash; de applicatie houdt zichzelf bij; daar hoef je niets voor te doen.</li>
   </ol>
 
   <div class="kader zacht">
     <h3>De eerste keer starten</h3>
-    <p style="margin:0">Windows vertrouwt gedownloade programma's niet automatisch. Klik bij de
-    waarschuwing op <b>Meer informatie</b> en dan op <b>Toch uitvoeren</b>. Doe je dat liever
-    vooraf: rechtermuisknop op de ZIP &rarr; <b>Eigenschappen</b> &rarr; <b>Blokkering opheffen</b>
-    &rarr; OK, en pak hem daarna pas uit. Laat de map <span class="code">_internal</span> naast
-    <span class="code">MenuBouwer.exe</span> staan.</p>
+    <p style="margin:0">Er wordt niets ge&iuml;nstalleerd: pak de ZIP uit waar je wilt (bijvoorbeeld
+    in <span class="code">Documenten\\MenuBouwer</span>) en dubbelklik op
+    <span class="code">MenuBouwer.exe</span>. Windows vertrouwt gedownloade programma's niet
+    automatisch: klik bij de waarschuwing op <b>Meer informatie</b> en dan op <b>Toch uitvoeren</b>.
+    Doe je dat liever vooraf: rechtermuisknop op de ZIP &rarr; <b>Eigenschappen</b> &rarr;
+    <b>Blokkering opheffen</b> &rarr; OK, en pak hem daarna pas uit. Laat de map
+    <span class="code">_internal</span> en het bestand
+    <span class="code">MenuBouwer.exe.config</span> naast <span class="code">MenuBouwer.exe</span>
+    staan.</p>
   </div>
+
   {voet(2, "Wat is het")}
 </section>
 
@@ -373,7 +380,7 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
   <span class="code">index.html</span>, <span class="code">afspeellijst.js</span> en
   <span class="code">LEES-MIJ.txt</span> op de stick en kopieert je video's en foto's naar de mappen
   <span class="code">videos</span>, <span class="code">posters</span> en <span class="code">fotos</span>.</p>
-  <div class="beeldvak">
+  <div class="beeldvak smal">
     {beeld(beelden, 'bouwer-klaar', 'Melding dat het menu op de stick staat')}
     <div class="bijschrift">In de rechterkolom zie je wat er op de stick is gezet en welke bestanden
     zijn meegekopieerd.</div>
@@ -387,6 +394,17 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
     <span class="code">fotos</span>. De knop <b>afspeellijst.js</b> is er voor als je de
     gegevens los wilt bewaren; voor de stick zelf heb je hem niet nodig.</p>
   </div>
+  <div class="kader">
+    <h3>Bijwerken</h3>
+    <p style="margin:0 0 2mm">De MenuBouwer kijkt bij het starten zelf of er een nieuwe versie is.
+    Is die er, dan verschijnt bovenin een balk met <b>Nu bijwerken</b>: de nieuwe versie wordt
+    opgehaald, nagemeten en geplaatst, waarna de applicatie opnieuw opent. Handmatig controleren kan
+    altijd met de knop <b>Controleren op updates</b> rechtsboven.</p>
+    <p style="margin:0">De applicatie haalt die informatie uit een apart project op GitHub
+    (<span class="code">menu-bouwer-updates</span>). Je sticks en de bestanden op je computer blijven
+    bij het bijwerken gewoon staan; alleen het programma zelf wordt vernieuwd.</p>
+  </div>
+
   <h3>De stick controleren</h3>
   <p>Open de map van de stick in Verkenner en dubbelklik op <b>index.html</b>. Het menu opent in je
   browser: klopt de naam, spelen de films, staat alles in de goede volgorde? Pas je iets aan in de
@@ -494,8 +512,8 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
       <span class="toets">Esc</span> terug &nbsp;
       <span class="toets">F</span> volledig scherm
     </p>
-    <p style="margin:0">Het menu opent in de browser; er is geen internet en geen installatie nodig.
-    Werkt met Chrome, Edge en Firefox op Windows, Mac en Linux.</p>
+    <p style="margin:0">Het menu opent in de browser van je rijsgenoot; er is geen internet en geen
+    installatie nodig. Werkt met Chrome, Edge en Firefox op Windows, Mac en Linux.</p>
   </div>
 
   <div class="kader">
@@ -523,9 +541,15 @@ code,.code{{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-
     <tr><td><b>Windows blokkeert MenuBouwer.exe</b></td>
       <td>Bij de waarschuwing <b>Meer informatie</b> &rarr; <b>Toch uitvoeren</b>. Of eerst
       rechtermuisknop op de ZIP &rarr; Eigenschappen &rarr; <b>Blokkering opheffen</b>.</td></tr>
-    <tr><td><b>Er opent geen scherm in de browser</b></td>
-      <td>Het zwarte venster toont een adres zoals <span class="code">http://127.0.0.1:52001</span>.
-      Typ dat over in Chrome, Edge of Firefox.</td></tr>
+    <tr><td><b>Er opent geen venster</b></td>
+      <td>Mogelijk ontbreekt het onderdeel WebView2. Haal dat gratis op bij Microsoft
+      (&bdquo;WebView2 Runtime&ldquo;) en start de MenuBouwer opnieuw. Lukt het dan nog niet, start
+      hem dan met <span class="code">MenuBouwer.exe --geen-venster</span>: het scherm opent dan in
+      je browser.</td></tr>
+    <tr><td><b>Bijwerken mislukt</b></td>
+      <td>Bijwerken kan alleen als je de versie als <b>.exe</b> gebruikt (niet vanuit de broncode).
+      Controleer je internetverbinding en probeer het opnieuw. Er wordt niets vervangen als de
+      controle niet klopt; je huidige versie blijft werken.</td></tr>
     <tr><td><b>De stick staat niet in de lijst</b></td>
       <td>Klik op <b>Bladeren…</b> en zoek de stick zelf op (<span class="code">D:\\</span>,
       <span class="code">E:\\</span> …). Staat hij daar ook niet? Steek hem in een andere USB-poort.</td></tr>
