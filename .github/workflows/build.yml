@@ -202,17 +202,51 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path dist\MenuBouwer\* -DestinationPath MenuBouwer-Windows.zip -Force
 
-      - name: Versie-informatie maken (met vingerafdruk)
+      - name: Versie-informatie maken van het GEPUBLICEERDE pakket
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $sha = (Get-FileHash MenuBouwer-Windows.zip -Algorithm SHA256).Hash.ToLower()
+          # Eerst publiceren, dan de vingerafdruk van het bestand ophalen zoals het bij de release
+          # staat. Zo beschrijft version.json precies wat de applicatie straks downloadt.
           $versie = python -c "from bouwer import versie; print(versie.VERSIE)"
           $notities = (git log -1 --pretty=%s) -replace '"', "'"
+
+          gh release view windows-latest 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-latest --title "MenuBouwer (Windows)" `
+              --notes "Rollende release: MenuBouwer-Windows.zip hoort hier altijd bij de nieuwste versie." `
+              --latest
+          }
+          gh release upload windows-latest MenuBouwer-Windows.zip --clobber
+
+          $digest = ""
+          for ($i = 1; $i -le 12; $i++) {
+            $digest = (gh api repos/Theberas04/menu-bouwer/releases/tags/windows-latest `
+              --jq '.assets[] | select(.name == "MenuBouwer-Windows.zip") | .digest') -replace '^sha256:', ''
+            if ($digest.Length -eq 64) { break }
+            Write-Host "vingerafdruk nog niet bekend (poging $i); 10 seconden wachten"
+            Start-Sleep -Seconds 10
+          }
+          if ($digest.Length -ne 64) { Write-Host "geen vingerafdruk van het gepubliceerde pakket"; exit 1 }
+
+          $lokaal = (Get-FileHash MenuBouwer-Windows.zip -Algorithm SHA256).Hash.ToLower()
+          Write-Host "gepubliceerd: $digest"
+          Write-Host "lokaal      : $lokaal"
+          if ($digest -ne $lokaal) {
+            Write-Host "Het gepubliceerde pakket wijkt af van het gebouwde pakket; niets wordt uitgegeven."
+            exit 1
+          }
+
           @{ versie = $versie; datum = (Get-Date -Format "yyyy-MM-dd"); bestand = "MenuBouwer-Windows.zip";
              url = "https://github.com/Theberas04/menu-bouwer/releases/latest/download/MenuBouwer-Windows.zip";
-             sha256 = $sha; notities = $notities } |
+             sha256 = $digest; notities = $notities } |
             ConvertTo-Json | Set-Content version.json -Encoding UTF8
           Write-Host (Get-Content version.json -Raw)
+          gh release upload windows-latest version.json --clobber
+
+      - name: De hele updateketen natrekken (zoals de applicatie het doet)
+        run: python scripts/controleer_updateketen.py
 
       - name: ZIP en versie-informatie klaarzetten
         uses: actions/upload-artifact@v4
@@ -231,20 +265,6 @@ jobs:
           name: vensterafdruk
           path: venster.png
           if-no-files-found: ignore
-
-      - name: Release bijwerken
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view windows-latest 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create windows-latest --title "MenuBouwer (Windows)" `
-              --notes "Rollende release: MenuBouwer-Windows.zip hoort hier altijd bij de nieuwste versie." `
-              --latest
-          }
-          gh release upload windows-latest MenuBouwer-Windows.zip --clobber
-          gh release upload windows-latest version.json --clobber
 
       - name: Update-informatie anoniem bereikbaar?
         shell: pwsh
