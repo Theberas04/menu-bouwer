@@ -48,6 +48,28 @@ bestand). De bouwpijplijn in `.github/workflows/build.yml` doet hetzelfde op
 | `videos/`, `posters/`, `fotos/` | het materiaal, met relatieve paden |
 | `LEES-MIJ.txt` | uitleg voor wie de stick krijgt |
 
+## Huisstijl
+
+Het scherm staat in de huisstijl van Werdens Media: licht, wit met veel ruimte, blauw accent.
+Logo linksboven (`bouwer/assets/werdens-media-logo.png`, ook als base64 in `bouwer/merk.py`
+zodat de verpakte versie geen los bestand nodig heeft), tagline `WERDENS MEDIA · HULPMIDDEL`,
+en deze tokens:
+
+| rol | kleur |
+| --- | --- |
+| achtergrond | `#f4f7fb` |
+| kaarten | `#ffffff` |
+| lijn | `#e3eaf4` |
+| tekst | `#0f172a` |
+| accent | `#2ea3f2` |
+| diep blauw | `#1e73be` |
+| merkgradient | `#5ff0e8 → #2ea3f2 → #1e73be` |
+
+De tabel met stijlen staat in `bouwer/ui.py` (één `<style>`-blok, geen losse CSS-bestanden);
+`scripts/huisstijl.py` is de omzetting die het scherm van het donkere filmthema naar deze
+huisstijl bracht en dient als naslag. Het exe-bestand krijgt het Werdens Media-icoon mee
+(`branding/app.ico` via `--icon`).
+
 ## Ontwerpkeuzes
 
 - **Alles relatief.** De stick krijgt op elke pc een andere stationsletter; paden

@@ -99,6 +99,8 @@ def selftest(rapportpad: str) -> int:
         status, inhoud = _vraag(adres, "/")
         schrijf("scherm opgehaald", status == 200 and b"MenuBouwer" in inhoud and b"/api/zoek" in inhoud,
                 f"{status}, {len(inhoud)} bytes, sha256 {hashlib.sha256(inhoud).hexdigest()[:16]}")
+        schrijf("logo in het scherm", b"data:image/png;base64," in inhoud and b'WERDENS MEDIA' in inhoud,
+                f"{len(inhoud)} bytes pagina")
 
         status, inhoud = _vraag(adres, "/api/omgeving")
         omgeving = json.loads(inhoud)

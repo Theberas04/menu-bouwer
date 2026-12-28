@@ -13,7 +13,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import core, ui
+from . import core, merk, ui
 
 VERSIE = "1.0"
 _MAX_LIJF = 8 * 1024 * 1024
@@ -97,7 +97,10 @@ class Bouwer:
                 vraag = urllib.parse.parse_qs(pad.query)
                 try:
                     if pad.path in ("/", "/index.html"):
-                        return self._stuur(ui.SCHERM.replace("__VERSIE__", VERSIE).encode("utf-8"))
+                        pagina = (ui.SCHERM.replace("__VERSIE__", VERSIE)
+                                  .replace("__LOGO__", merk.logo_data_uri())
+                                  .replace("__TAGLINE__", merk.TAGLINE))
+                        return self._stuur(pagina.encode("utf-8"))
                     if pad.path == "/api/omgeving":
                         return self._json({"schijven": core.schijven(), "startmap": core.startmap(),
                                            "project": core.leeg_project(core.startmap()),

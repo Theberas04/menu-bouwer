@@ -6,6 +6,7 @@ python -m pip install --upgrade pip pyinstaller || exit /b 1
 
 python -m PyInstaller --noconfirm --clean --onedir ^
   --name MenuBouwer ^
+  --icon "branding\app.ico" ^
   --console ^
   --exclude-module tkinter --exclude-module unittest --exclude-module pydoc ^
   main.py || exit /b 1
