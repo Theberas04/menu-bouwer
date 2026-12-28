@@ -280,7 +280,7 @@ jobs:
           $goed = $false
           for ($i = 1; $i -le 10; $i++) {
             $kop = curl.exe -sIL --retry 2 https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json
-            if ($kop -match "HTTP/2 200") {
+            if ($kop -match "(HTTP/2|HTTP/1.1) 200") {
               Write-Host "bereikbaar na $i poging(en)"
               $kop | Write-Host
               $goed = $true
