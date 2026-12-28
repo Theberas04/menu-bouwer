@@ -8,6 +8,12 @@ on:
 permissions:
   contents: write
 
+# Nooit twee bouwruns tegelijk: die zouden elkaars pakket op de release overschrijven en dan
+# klopt de vingerafdruk in version.json niet meer met het bestand dat er staat.
+concurrency:
+  group: windows-build
+  cancel-in-progress: false
+
 jobs:
   bouw:
     runs-on: windows-latest
