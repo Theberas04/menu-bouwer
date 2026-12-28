@@ -98,7 +98,7 @@ class Bouwer:
                 try:
                     if pad.path in ("/", "/index.html"):
                         pagina = (ui.SCHERM.replace("__VERSIE__", VERSIE)
-                                  .replace("__LOGO__", merk.logo_data_uri())
+                                  .replace("__LOGO__", merk.logo_svg())
                                   .replace("__TAGLINE__", merk.TAGLINE))
                         return self._stuur(pagina.encode("utf-8"))
                     if pad.path == "/api/omgeving":

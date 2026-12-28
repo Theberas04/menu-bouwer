@@ -51,9 +51,12 @@ bestand). De bouwpijplijn in `.github/workflows/build.yml` doet hetzelfde op
 ## Huisstijl
 
 Het scherm staat in de huisstijl van Werdens Media: licht, wit met veel ruimte, blauw accent.
-Logo linksboven (`bouwer/assets/werdens-media-logo.png`, ook als base64 in `bouwer/merk.py`
-zodat de verpakte versie geen los bestand nodig heeft), tagline `WERDENS MEDIA · HULPMIDDEL`,
-en deze tokens:
+Logo linksboven: het **officiele vectorbestand** uit de merkmap
+(`werdens-kantoor/docs/brand/werdensmedia-logo.svg`, hier ook als `branding/werdensmedia-logo.svg`),
+letterlijk en ongewijzigd in `bouwer/merk.py` ingebakken. Vector, dus scherp in het venster en op
+papier, en geen los bestand dat in de verpakte versie kan ontbreken. De proef controleert dat de
+ingebakken versie gelijk is aan de merkmap. De merken zijn handelsmerken van Werdens Media: niet
+herkleuren en niet in delen gebruiken. Tagline `WERDENS MEDIA · HULPMIDDEL`, en deze tokens:
 
 | rol | kleur |
 | --- | --- |
@@ -67,8 +70,8 @@ en deze tokens:
 
 De tabel met stijlen staat in `bouwer/ui.py` (één `<style>`-blok, geen losse CSS-bestanden);
 `scripts/huisstijl.py` is de omzetting die het scherm van het donkere filmthema naar deze
-huisstijl bracht en dient als naslag. Het exe-bestand krijgt het Werdens Media-icoon mee
-(`branding/app.ico` via `--icon`).
+huisstijl bracht en dient als naslag. Het exe-bestand krijgt het Werdens Media-icoon mee (`branding/app.ico`, gerasterd uit
+hetzelfde vectorbestand op 16 t/m 256 pixels, via `--icon`).
 
 ## Ontwerpkeuzes
 
